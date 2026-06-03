@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Viedoc SF Ticket Analyzer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzBkMGYxMSIvPgogIDxwYXRoIGZpbGw9IiMwMGM4OTYiIGQ9Ik0xMy41IDhhNC41IDQuNSAwIDAwLTQuMyAzLjJBMy41IDMuNSAwIDAwNyAxNC41YTMuNSAzLjUgMCAwMDMuNSAzLjVoMTBhMyAzIDAgMDAwLTYgMyAzIDAgMDAtLjQgMEE0LjUgNC41IDAgMDAxMy41IDh6Ii8+CiAgPHJlY3QgeD0iMTEiIHk9IjE3IiB3aWR0aD0iMiIgaGVpZ2h0PSI1IiByeD0iMSIgZmlsbD0iIzAwYzg5NiIvPgogIDxyZWN0IHg9IjE1IiB5PSIxNyIgd2lkdGg9IjIiIGhlaWdodD0iNiIgcng9IjEiIGZpbGw9IiMwMGM4OTYiLz4KICA8cmVjdCB4PSIxOSIgeT0iMTciIHdpZHRoPSIyIiBoZWlnaHQ9IjQiIHJ4PSIxIiBmaWxsPSIjMDBjODk2Ii8+Cjwvc3ZnPg==" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d0f11;
+    --surface: #141618;
+    --surface2: #1a1d20;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaed;
+    --muted: #6b7280;
+    --accent: #00c896;
+    --accent-dim: rgba(0,200,150,0.12);
+    --accent-dim2: rgba(0,200,150,0.06);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.12);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.10);
+    --coral: #f87171;
+    --coral-dim: rgba(248,113,113,0.10);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.10);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; min-height: 100vh; }
+  body { max-width: 780px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* header */
+  .header { padding: 2.5rem 0 2rem; border-bottom: 0.5px solid var(--border); margin-bottom: 2rem; }
+  .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 0.5rem; }
+  .logo-mark { width: 28px; height: 28px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .logo-mark svg { width: 16px; height: 16px; fill: #0d0f11; }
+  .logo-text { font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .header h1 { font-size: 26px; font-weight: 300; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }
+  .header h1 span { color: var(--accent); }
+  .header p { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+
+  /* form */
+  .form-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-group.full { grid-column: 1/-1; }
+  label { font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--mono); }
+  input, select, textarea {
+    background: var(--bg); border: 0.5px solid var(--border2); border-radius: 8px;
+    color: var(--text); font-family: var(--sans); font-size: 14px; padding: 9px 12px;
+    width: 100%; outline: none; transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select { cursor: pointer; }
+  select option { background: #1a1d20; }
+  textarea { min-height: 100px; resize: vertical; line-height: 1.6; }
+
+  /* analyze button */
+  .analyze-btn {
+    width: 100%; padding: 11px; font-size: 14px; font-weight: 500;
+    background: var(--accent); border: none; border-radius: 8px;
+    color: #0d0f11; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: 8px; transition: opacity 0.15s, transform 0.1s;
+    font-family: var(--sans); letter-spacing: 0.01em;
+  }
+  .analyze-btn:hover:not(:disabled) { opacity: 0.88; }
+  .analyze-btn:active:not(:disabled) { transform: scale(0.99); }
+  .analyze-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* result */
+  .result-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+  .result-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 1rem; border-bottom: 0.5px solid var(--border); margin-bottom: 1.25rem; }
+  .result-title { font-size: 15px; font-weight: 500; color: var(--text); flex: 1; min-width: 120px; }
+  .badge { font-size: 10px; padding: 3px 9px; border-radius: 99px; font-weight: 500; font-family: var(--mono); letter-spacing: 0.04em; white-space: nowrap; }
+  .b-purple { background: var(--purple-dim); color: var(--purple); border: 0.5px solid rgba(167,139,250,0.2); }
+  .b-teal { background: var(--accent-dim); color: var(--accent); border: 0.5px solid rgba(0,200,150,0.2); }
+  .b-amber { background: var(--amber-dim); color: var(--amber); border: 0.5px solid rgba(251,191,36,0.2); }
+  .b-coral { background: var(--coral-dim); color: var(--coral); border: 0.5px solid rgba(248,113,113,0.2); }
+  .b-blue { background: var(--blue-dim); color: var(--blue); border: 0.5px solid rgba(96,165,250,0.2); }
+  .b-gray { background: rgba(255,255,255,0.05); color: var(--muted); border: 0.5px solid var(--border2); }
+
+  /* result body */
+  .result-body { font-size: 14px; color: var(--text); line-height: 1.75; }
+  .result-body h3 {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+    font-family: var(--mono); margin: 1.25rem 0 0.6rem; padding: 5px 10px;
+    border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .h-obj { background: var(--surface2); color: var(--muted); border: 0.5px solid var(--border2); }
+  .h-ac  { background: var(--accent-dim); color: var(--accent); border: 0.5px solid rgba(0,200,150,0.2); }
+  .h-sf  { background: var(--purple-dim); color: var(--purple); border: 0.5px solid rgba(167,139,250,0.2); }
+  .h-dq  { background: var(--coral-dim); color: var(--coral); border: 0.5px solid rgba(248,113,113,0.2); }
+  .h-risk{ background: var(--amber-dim); color: var(--amber); border: 0.5px solid rgba(251,191,36,0.2); }
+  .h-est { background: var(--blue-dim); color: var(--blue); border: 0.5px solid rgba(96,165,250,0.2); }
+  .result-body ul { padding-left: 1.25rem; margin: 0.35rem 0 0.85rem; }
+  .result-body li { margin-bottom: 5px; color: #cbd5e1; }
+  .result-body code {
+    font-family: var(--mono); font-size: 12px;
+    background: var(--surface2); border: 0.5px solid var(--border2);
+    padding: 1px 6px; border-radius: 4px; color: var(--accent);
+  }
+
+  /* est grid */
+  .est-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0.75rem 0; }
+  .est-cell { background: var(--surface2); border: 0.5px solid var(--border); border-radius: 8px; padding: 12px; }
+  .est-cell .lbl { font-size: 10px; font-family: var(--mono); color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+  .est-cell .val { font-size: 22px; font-weight: 300; color: var(--text); }
+  .est-cell .unit { font-size: 11px; color: var(--muted); margin-left: 3px; }
+
+  /* streaming */
+  .cursor { display: inline-block; width: 2px; height: 13px; background: var(--accent); margin-left: 2px; vertical-align: middle; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+  /* empty */
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+  .empty svg { width: 36px; height: 36px; opacity: 0.2; margin-bottom: 12px; }
+  .empty p { font-size: 13px; line-height: 1.6; }
+
+  /* error */
+  .err { background: var(--coral-dim); border: 0.5px solid rgba(248,113,113,0.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--coral); margin-top: 10px; display: none; }
+
+  /* history */
+  .hist { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+  .hist-label { font-size: 10px; font-family: var(--mono); color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .hist-chip { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 0.5px solid var(--border2); color: var(--muted); cursor: pointer; background: var(--surface); transition: all 0.12s; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .hist-clear { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 3px 6px; }
+  .hist-clear:hover { color: var(--text); }
+
+
+  /* api key setup */
+  .setup-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; z-index:100; backdrop-filter:blur(4px); }
+  .setup-card { background:var(--surface); border:0.5px solid var(--border2); border-radius:16px; padding:2rem; width:100%; max-width:420px; margin:1rem; }
+  .setup-card h2 { font-size:18px; font-weight:300; color:var(--text); margin-bottom:6px; }
+  .setup-card p { font-size:13px; color:var(--muted); line-height:1.6; margin-bottom:1.25rem; }
+  .setup-card p a { color:var(--accent); text-decoration:none; }
+  .setup-card p a:hover { text-decoration:underline; }
+  .key-input-row { display:flex; gap:8px; }
+  .key-input-row input { flex:1; font-family:var(--mono); font-size:13px; letter-spacing:0.02em; }
+  .save-key-btn { padding:9px 16px; background:var(--accent); border:none; border-radius:8px; color:#0d0f11; font-weight:500; cursor:pointer; font-family:var(--sans); white-space:nowrap; }
+  .save-key-btn:hover { opacity:0.85; }
+  .key-err { font-size:12px; color:var(--coral); margin-top:6px; display:none; }
+  .key-bar { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--surface2); border:0.5px solid var(--border); border-radius:8px; margin-bottom:1.25rem; }
+  .key-bar span { font-size:12px; color:var(--muted); font-family:var(--mono); flex:1; }
+  .key-bar button { font-size:11px; background:none; border:0.5px solid var(--border2); border-radius:6px; color:var(--muted); cursor:pointer; padding:3px 8px; }
+  .key-bar button:hover { color:var(--text); border-color:var(--border2); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>
+    </div>
+    <span class="logo-text">Viedoc · Salesforce Operations</span>
+  </div>
+  <h1>SF Ticket <span>Analyzer</span></h1>
+  <p>Paste a ticket → Claude reads the live org schema, detects impacted objects &amp; fields, generates acceptance criteria, data quality checks, and effort estimate.</p>
+</div>
+
+
+<div class="key-bar" id="keyBar" style="display:none;">
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="var(--accent)" style="flex-shrink:0;"><path d="M10 0a6 6 0 00-5.83 7.45L.3 11.3A1 1 0 000 12v3a1 1 0 001 1h2a1 1 0 001-1v-1h1a1 1 0 001-1v-1h1a1 1 0 00.7-.3l.55-.55A6 6 0 1010 0zm1 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+  <span id="keyDisplay">sk-ant-...</span>
+  <button onclick="changeKey()">Change key</button>
+</div>
+<div id="hist-row" class="hist" style="display:none;"></div>
+
+<div class="form-card">
+  <div class="field-row">
+    <div class="field-group">
+      <label>Ticket ID</label>
+      <input type="text" id="ticketId" placeholder="e.g. SFDC-142" />
+    </div>
+    <div class="field-group">
+      <label>Type</label>
+      <select id="ticketType">
+        <option value="">Select type...</option>
+        <option>New feature</option>
+        <option>Bug / fix</option>
+        <option>Automation (Flow)</option>
+        <option>Validation rule</option>
+        <option>Field / object change</option>
+        <option>Reporting / dashboard</option>
+        <option>Integration (HubSpot)</option>
+        <option>Permission / security</option>
+        <option>Data cleanup</option>
+      </select>
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field-group full">
+      <label>Title</label>
+      <input type="text" id="ticketTitle" placeholder="Short descriptive title" />
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field-group full">
+      <label>Description / user story</label>
+      <textarea id="ticketDesc" placeholder="As a [role], I want [capability] so that [outcome]. Include current vs. desired behaviour, edge cases, affected users..."></textarea>
+    </div>
+  </div>
+  <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.5 4.5L14 7l-4.5 1.5L8 13l-1.5-4.5L2 7l4.5-1.5z"/></svg>
+    Analyze ticket
+  </button>
+  <div class="err" id="errMsg"></div>
+</div>
+
+<div class="result-card" id="resultCard">
+  <div class="empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+    <p>Fill in a ticket above and click analyze.<br>Claude will auto-detect impacted objects from the live Viedoc org.</p>
+  </div>
+</div>
+
+<script>
+const history = [];
+
+const ORG_SCHEMA = `=== LIVE VIEDOC SALESFORCE ORG SCHEMA (pulled ${new Date().toLocaleDateString('sv-SE')}) ===
+
+STANDARD OBJECTS:
+
+ACCOUNT — key custom fields:
+AccountLifecycleStatus__c (picklist: Prospect|Customer)
+AccountLifecycleSubstatus__c (picklist: Awareness|Qualification|Consideration|Evaluation|Negotiation|Disqualified|Stalled|Onboarding|Adoption|Expansion|Strategic Partner|Churned)
+Growth_Segment__c (picklist: Grow|Maintain|React)
+CRO_Partner_Level__c (picklist: 1 Explore|2 Engage|3 Elevate|4 Excel)
+Assigned_CSM__c (picklist: David Burke|Sandra Löffers|Pierre Roux|Lorenza Capantini)
+Account_planning_created__c (boolean)
+MSA_Number__c (string, REQUIRED)
+Service_Agreement_valid_from__c / Service_Agreement_valid_to__c (date)
+Viedoc_MSA_Agreement_Signing_Entity__c (picklist: Viedoc Technologies AB|Viedoc Inc.|Viedoc Japan K.K.|Viedoc Technologies Shanghai|Viedoc Australia Pty Ltd.)
+Region__c (picklist: China|Europe|Japan|North America|Rest of World)
+Annual_Study_Volume__c (picklist: <3|3-10|11-20|>20)
+Upsales_Company_Id__c (string — Upsales migration legacy field)
+Health_RAG__c (picklist: Green=Active|Orange=Inactive|Red=Churn)
+Customer_Satisfaction__c (picklist: Happy|Neutral|Unhappy)
+Hubspot_Id__c (double — HubSpot sync key)
+Closed_Won_Opp_Last_12_Months__c (boolean)
+Became_Customer_First_WO_Date__c (date)
+Disqualification_Reason__c (picklist)
+EDC_Systems_In_Use__c (multipicklist)
+MEDDPIC_Champion__c (lookup→Contact), MEDDPIC_Economic_Buyer__c (lookup→Contact)
+MEDDPICDecisionCriteria__c, MEDDPICDecisionProcess__c, MEDDPICIdentifyPain__c, MEDDPICMetric__c, MEDDPICPaperProcess__c
+
+OPPORTUNITY — 4 Record Types: MSA Opportunity | Study-by-Study/Services | Enterprise Opportunity | Update Order
+StageName picklist (shared across ALL record types — known data issue):
+  MSA stages: 0 Prospecting, 1 Qualification, 2 Consideration, 3 Evaluation, 4 Negotiation, 5 MSA Signed, 5 Disqualified, 5 Closed/Stalled
+  Study-by-Study stages: 0 RFP Intake, 1 Validate Project, 2 Shape Proposal, 3 Verbal Award, 4 Negotiate, 5 Closed Won
+  Enterprise stages: 0 Pre-Qualification, 1 Qualification, 2 Shape Proposal, 3 Negotiate & Close, 4 Closed Won
+  Update Order stages: 0 RFP Intake / Ideation, 1 Qualify Customer Need, 2 Shape Proposal & Customer Feedback, 3 Shape Proposal & Finalize, 4 Closed Won
+  LEGACY/ORPHAN (from Upsales migration, still in picklist): Qualification, Needs Analysis, Proposal, Negotiation, Closed Won, Closed Lost, 4 Closed Lost, 5 Closed Lost
+  DUPLICATE stage names: "4 Negotiate" vs "4 Negotiation" — data quality risk
+Key custom fields:
+MEDDPICDecisionCriteria__c, MEDDPICDecisionProcess__c, MEDDPICEconomicBuyer__c, MEDDPICIdentifyPain__c, MEDDPICMetric__c, MEDDPICPaperProcess__c
+MEDDPIC_Champion__c (lookup→Contact)
+RFI_Completed__c (bool), RFI_Not_Needed__c (bool), EntDiscToolCompletedDate__c (date)
+ConfirmedInterestInEnterpriseOffer__c (bool)
+Work_Order_Sent_for_Review__c (bool), Work_Order_Signed_Date__c (date)
+MSA_Signed_Date__c (date), First_Demo_Conducted__c (date)
+Verbally_awarded__c (bool), Nr_of_Quotes__c (double)
+Loss_Reason__c (picklist), Loss_Reason_Subcategory__c (picklist)
+On_Hold__c (bool), On_Hold_Until_Date__c (date)
+Related_Opportunity__c (lookup→Opportunity), Sponsor__c (lookup→Account)
+Hubspot_Id__c (double), UpsalesOpportunityId__c (string — migration legacy)
+Current_Stage_Number__c (double), Highest_Reached_Stage_Number__c (double)
+Record_Type_Developer_Name__c (formula string)
+Opportunity_Subtype__c (picklist: MSA|SbS|Change Order|Extension Order|Study Transfer|Training|Services|Enterprise Flex|Enterprise MAX...)
+ACV__c (currency), Weighted_TCV__c (currency)
+EnterpriseContractAgreementStartDate__c / EnterpriseContractAgreementEndDate__c (date)
+EnterpriseContractTypeOfAgreement__c (picklist)
+Enterprise_Sponsor_Types__c, Enterprise_Study_Phases__c, Enterprise_Therapeutic_Areas__c (multipicklist)
+CRO_Partnership_Service__c (bool)
+PS_Handover_Type__c (picklist), Scope_Confirmed_by_PS__c (bool), PS_Notes_Special_Requirements__c (textarea)
+
+CONTACT — key custom fields:
+Contact_Journey__c (picklist: Disqualified|Lead|MQL|SQL|SQO)
+Hubspot_Id__c (double), hubspotscore__c (double — HubSpot score)
+Upsales_Id__c (string — migration legacy)
+SyncedContact__c (bool — active HubSpot sync flag)
+Contact_Us_request_form_submitted__c (bool)
+Talk_to_Sales_request_form_submitted__c (bool)
+Latest_RFP_submission_date__c (date), Latest_Talk_to_Sales_submission_date__c (date)
+Marketing_opt_in__c (bool), Marketing_contact__c (bool)
+Department__c (picklist — full clinical dept taxonomy)
+TitleCategory__c (picklist: Consultant|Director|Head|Manager|Non-management|VP level|Top level)
+ViedocDesigner__c (bool), Viedoc_Admin_Training__c (bool), Viedoc_TMF_Manager_Certified__c (bool)
+CSM_Main_Contact__c (bool)
+Disqualification_Reason__c (picklist)
+Changed_jobs__c (bool), Invalid_email__c (bool)
+
+CUSTOM OBJECTS:
+CRO_Partnership_Program__c — CRO partner programme records
+Forecast_Snapshot__c — pipeline forecasting snapshot records
+Lead_Routing_rules__c — territory assignment routing rules
+Pricing_Request__c — pricing request workflow
+RFI__c — RFI process management
+Reference_ID_Master_Counter__c — auto-number counter (do not modify directly)
+Form_Builder__* (8 objects) — Titan form builder managed package (never modify)
+
+INTEGRATIONS:
+HubSpot (bidirectional native connector): syncs Hubspot_Id__c on Account/Contact/Opp. SyncedContact__c flag on Contact. LeadSource picklist restricted to Inbound/Outbound only. Any field mapped to HubSpot must have correct FLS on HubSpot integration user profile.
+Einstein Activity Capture (EAC): Outlook/calendar sync. no-reply@viedoc.net is excluded. ~5,600 orphaned EmailMessage records (null ParentId) exist from that address.
+Upsales migration: data quality not 100%. Legacy ID fields on all 3 objects.
+
+KNOWN DATA QUALITY ISSUES (Upsales migration):
+DQ-1: Duplicate/legacy stage values in StageName picklist (Qualification, Needs Analysis, Proposal etc. are orphans)
+DQ-2: "4 Negotiate" vs "4 Negotiation" — same stage, two picklist values causing split reporting
+DQ-3: AccountLifecycleStatus__c / AccountLifecycleSubstatus__c blank on many migrated Accounts
+DQ-4: LeadSource only has Inbound/Outbound — no granular attribution on historical Closed Won opps
+DQ-5: MSA_Number__c field is required but may be blank on pre-migration Accounts
+DQ-6: Some Opportunities may have wrong RecordType from Upsales import
+DQ-7: MEDDPIC fields blank on all historical Opportunities (not captured in Upsales)
+DQ-8: Contact_Journey__c not reflecting actual stage for contacts migrated from Upsales
+DQ-9: Sponsor__c (Account lookup on Opp) inconsistently populated
+DQ-10: Hubspot_Id__c null on records predating HubSpot integration
+DQ-11: UpsalesOpportunityId__c / Upsales_Company_Id__c / Upsales_Id__c contain legacy IDs, no active sync`;
+
+const SYSTEM = `You are a senior Salesforce architect for Viedoc Technologies AB. Analyze incoming SF tickets using the live org schema provided.
+
+For each ticket produce exactly these sections with these exact markdown headers:
+
+## 📦 Impacted objects & fields
+List each SF object impacted. For each, bullet the specific API field names from the schema. Be precise — only fields genuinely touched by this ticket.
+
+## ✅ Acceptance criteria
+Testable, SF-native criteria. Reference field API names, record type names, stage names, Flow behavior. Each criterion on its own bullet.
+
+## ⚙️ SF configuration
+What to build. For Flows: type (Record-Triggered/Screen/Schedule/Autolaunched), trigger object+event, entry conditions, key elements in order. For Validation Rules: formula pattern + error message text. For fields: API name suggestion, type, picklist values. For page layouts: which RT + layout.
+
+## 🩺 Data quality considerations
+Cross-reference ticket scope against the known DQ issues (DQ-1 through DQ-11). Flag which ones are relevant and give a concrete remediation step (SOQL to identify affected records, or a fix approach).
+
+## ⚠️ Risks & gotchas
+HubSpot sync conflicts, governor limits, StageName picklist shared across 4 RTs, FLS on integration user, EAC side effects, deployment sequence (sandbox → prod), rollback plan.
+
+## ⏱️ Effort estimate
+Output EXACTLY this block (no other format):
+DEV_HOURS: [integer]
+UAT_DAYS: [number with 1 decimal]
+COMPLEXITY: [Low|Medium|High]
+[1-2 sentence explanation]
+
+Rules: use backticks for API names. No generic SF advice — Viedoc-specific only. Be concise and direct.
+
+${ORG_SCHEMA}`;
+
+function buildPrompt(id, type, title, desc) {
+  return `Ticket: ${id||'N/A'} [${type||'General'}]\nTitle: ${title||'(no title)'}\n\nDescription:\n${desc||'(no description)'}`;
+}
+
+function parseMarkdown(text) {
+  return text
+    .replace(/## 📦 Impacted objects & fields/g,'<h3 class="h-obj">📦 Impacted objects &amp; fields</h3>')
+    .replace(/## ✅ Acceptance criteria/g,'<h3 class="h-ac">✅ Acceptance criteria</h3>')
+    .replace(/## ⚙️ SF configuration/g,'<h3 class="h-sf">⚙️ SF configuration</h3>')
+    .replace(/## 🩺 Data quality considerations/g,'<h3 class="h-dq">🩺 Data quality considerations</h3>')
+    .replace(/## ⚠️ Risks & gotchas/g,'<h3 class="h-risk">⚠️ Risks &amp; gotchas</h3>')
+    .replace(/## ⏱️ Effort estimate/g,'<h3 class="h-est">⏱️ Effort estimate</h3>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/^[-•] (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g,m=>`<ul>${m}</ul>`);
+}
+
+function extractEst(text) {
+  const dev = (text.match(/DEV_HOURS:\s*(\d+\.?\d*)/) || [])[1];
+  const uat = (text.match(/UAT_DAYS:\s*(\d+\.?\d*)/) || [])[1];
+  const comp = (text.match(/COMPLEXITY:\s*(Low|Medium|High)/i) || [])[1];
+  return { dev, uat, comp };
+}
+
+function complexityBadge(c) {
+  if (!c) return '';
+  const map = { Low:'b-teal', Medium:'b-amber', High:'b-coral' };
+  return `<span class="badge ${map[c]||'b-gray'}">${c} complexity</span>`;
+}
+
+function renderEstGrid(text) {
+  const { dev, uat, comp } = extractEst(text);
+  if (!dev && !uat && !comp) return '';
+  return `<div class="est-grid">
+    <div class="est-cell"><div class="lbl">Dev hours</div><div class="val">${dev||'?'}<span class="unit">hrs</span></div></div>
+    <div class="est-cell"><div class="lbl">UAT</div><div class="val">${uat||'?'}<span class="unit">days</span></div></div>
+    <div class="est-cell"><div class="lbl">Complexity</div><div class="val" style="font-size:16px;">${comp||'?'}</div></div>
+  </div>`;
+}
+
+async function analyze() {
+  const btn = document.getElementById('analyzeBtn');
+  const errEl = document.getElementById('errMsg');
+  const rc = document.getElementById('resultCard');
+  const id = document.getElementById('ticketId').value.trim();
+  const type = document.getElementById('ticketType').value;
+  const title = document.getElementById('ticketTitle').value.trim();
+  const desc = document.getElementById('ticketDesc').value.trim();
+
+  if (!title && !desc) { errEl.textContent='Please add a title or description.'; errEl.style.display='block'; return; }
+  errEl.style.display='none';
+  btn.disabled=true;
+  btn.innerHTML='<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="animation:spin 1s linear infinite"><path d="M8 2a6 6 0 100 12A6 6 0 008 2zm0 10a4 4 0 110-8 4 4 0 010 8z" opacity=".3"/><path d="M8 2a6 6 0 016 6h-2a4 4 0 00-4-4V2z"/></svg> Analyzing...';
+
+  rc.innerHTML=`<div class="result-header"><span class="result-title">${id?id+' — ':''}${title||'Analysis'}</span>${type?`<span class="badge b-purple">${type}</span>`:''}</div><div class="result-body" id="streamOut"><span class="cursor"></span></div>`;
+
+  const so = document.getElementById('streamOut');
+  let full='';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-allow-browser':'true'},
+      body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:2000, stream:true, system:SYSTEM, messages:[{role:'user',content:buildPrompt(id,type,title,desc)}] })
+    });
+    const reader=res.body.getReader(), dec=new TextDecoder();
+    while(true){
+      const {done,value}=await reader.read(); if(done)break;
+      for(const line of dec.decode(value).split('\n').filter(l=>l.startsWith('data: '))){
+        try{ const d=JSON.parse(line.slice(6)); if(d.type==='content_block_delta'&&d.delta?.text){ full+=d.delta.text; so.innerHTML=parseMarkdown(full)+'<span class="cursor"></span>'; }}catch(e){}
+      }
+    }
+    const est=extractEst(full);
+    so.innerHTML=parseMarkdown(full)+renderEstGrid(full);
+    const hdr=rc.querySelector('.result-header');
+    if(est.comp) hdr.innerHTML+=complexityBadge(est.comp);
+    if(est.dev) hdr.innerHTML+=`<span class="badge b-blue" style="margin-left:auto;">${est.dev}h · ${est.uat||'?'}d UAT</span>`;
+
+    history.unshift({id,title:title||id||'Ticket',full,type,est});
+    if(history.length>6)history.pop();
+    renderHistory();
+  } catch(e){ so.innerHTML=''; errEl.textContent='API error: '+e.message; errEl.style.display='block'; }
+
+  btn.disabled=false;
+  btn.innerHTML='<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.5 4.5L14 7l-4.5 1.5L8 13l-1.5-4.5L2 7l4.5-1.5z"/></svg> Analyze ticket';
+}
+
+function renderHistory(){
+  const bar=document.getElementById('hist-row');
+  if(!history.length){bar.style.display='none';return;}
+  bar.style.display='flex';
+  bar.innerHTML='<span class="hist-label">Recent</span>'+
+    history.map((h,i)=>`<span class="hist-chip" onclick="loadHist(${i})">${h.id?h.id+' · ':''}${h.title}</span>`).join('')+
+    `<button class="hist-clear" onclick="clearHist()">✕</button>`;
+}
+function loadHist(i){
+  const h=history[i], est=h.est||{};
+  document.getElementById('resultCard').innerHTML=`<div class="result-header"><span class="result-title">${h.id?h.id+' — ':''}${h.title}</span>${h.type?`<span class="badge b-purple">${h.type}</span>`:''}${complexityBadge(est.comp)}${est.dev?`<span class="badge b-blue" style="margin-left:auto;">${est.dev}h · ${est.uat||'?'}d UAT</span>`:''}<span class="badge b-gray">history</span></div><div class="result-body">${parseMarkdown(h.full)}${renderEstGrid(h.full)}</div>`;
+}
+function clearHist(){ history.length=0; renderHistory(); }
+
+// --- API key management ---
+function getKey() { return localStorage.getItem('viedoc_claude_key') || ''; }
+
+function saveKey() {
+  const val = document.getElementById('keyInput').value.trim();
+  const err = document.getElementById('keyErr');
+  if (!val.startsWith('sk-ant-')) { err.style.display='block'; return; }
+  err.style.display='none';
+  localStorage.setItem('viedoc_claude_key', val);
+  document.getElementById('setupOverlay').style.display='none';
+  showKeyBar(val);
+}
+
+function showKeyBar(key) {
+  const bar = document.getElementById('keyBar');
+  bar.style.display = 'flex';
+  document.getElementById('keyDisplay').textContent = key.slice(0,14) + '...' + key.slice(-4);
+}
+
+function changeKey() {
+  localStorage.removeItem('viedoc_claude_key');
+  document.getElementById('keyBar').style.display='none';
+  document.getElementById('keyInput').value='';
+  document.getElementById('setupOverlay').style.display='flex';
+}
+
+// Check on load - wait for DOM to be ready
+function initKeySetup() {
+  const k = getKey();
+  if (k) { document.getElementById('setupOverlay').style.display='none'; showKeyBar(k); }
+  const ki = document.getElementById('keyInput');
+  if (ki) ki.addEventListener('keydown', e => { if(e.key==='Enter') saveKey(); });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initKeySetup);
+} else {
+  initKeySetup();
+}
+
+</script>
+
+<div class="setup-overlay" id="setupOverlay">
+  <div class="setup-card">
+    <div class="logo" style="margin-bottom:1.25rem;">
+      <div class="logo-mark">
+        <svg viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>
+      </div>
+      <span class="logo-text">Viedoc · SF Analyzer</span>
+    </div>
+    <h2>Enter your API key</h2>
+    <p>Get your key from <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> → API Keys.<br>It's saved in your browser only — never sent anywhere except Anthropic.</p>
+    <div class="key-input-row">
+      <input type="password" id="keyInput" placeholder="sk-ant-api03-..." autocomplete="off" />
+      <button class="save-key-btn" onclick="saveKey()">Save &amp; continue</button>
+    </div>
+    <div class="key-err" id="keyErr">Key must start with sk-ant-</div>
+  </div>
+</div>
+
+</body>
+</html>
